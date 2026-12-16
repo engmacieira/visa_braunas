@@ -25,6 +25,7 @@ Bem-vindo ao manual consolidado do projeto! Este documento une o setup do ambien
 ### Backend (Python + FastAPI + SQLAlchemy + Alembic)
 
 * **Arquitetura MVC/Repository:** Separação estrita e inegociável de responsabilidades: `routers` -> `services` (opcional) -> `repositories` -> `models`.
+* **Gerenciamento de Pacotes e Ambiente (`uv`):** Uso obrigatório do `uv` com `pyproject.toml` e `uv.lock` versionados no Git (substituindo o fluxo legado de `pip` e `requirements.txt`).
 * **Banco de Dados Híbrido:** Desenvolvimento com SQLite e Produção com PostgreSQL. O código não deve conter queries exclusivas do SQLite.
 * **Migrations (Alembic):** É obrigatório o uso de migrations. Modelos jamais devem ser alterados sem a respectiva geração do Alembic.
 * **Soft Delete:** Obrigatoriedade de inativação lógica. Os dados nunca devem ser deletados fisicamente do banco de dados.
@@ -47,27 +48,31 @@ Bem-vindo ao manual consolidado do projeto! Este documento une o setup do ambien
 
 ## 3. ⚙️ Setup e Configuração Local
 
-### Configuração do Backend (Python/FastAPI)
+### Configuração do Backend (Python/FastAPI + `uv`)
 
-1. **Ambiente Virtual:** `python -m venv .venv`.
+1. **Versão do Python e Ambiente Virtual:** O `uv` cria e gerencia a `.venv` automaticamente.
+   * Fixar versão compatível no projeto (evita conflitos com Python 3.15+): `uv python pin 3.12`.
+   * Sincronizar ambiente e instalar dependências existentes (`pyproject.toml` / `uv.lock`): `uv sync`.
+   * *(Opcional)* Ativar manualmente no Windows: `.venv\Scripts\activate` | Desativar: `deactivate`. *(Não é obrigatório ao usar `uv run`)*.
 
-   * Ativar no Windows: `.venv\Scripts\activate`.
-   * Para desativar: `deactivate`.
+2. **Gerenciamento de Dependências (`uv`):**
+   * Adicionar novo pacote: `uv add nome-do-pacote` (atualiza `pyproject.toml`, `uv.lock` e `.venv` de uma vez).
+   * Remover pacote (e limpar subdependências órfãs): `uv remove nome-do-pacote`.
+   * Importar de um `requirements.txt` legado: `uv add --python 3.12 -r requirements.txt`.
 
-2. **Dependências:** `pip install -r requirements.txt`.
-3. **Banco de Dados (Alembic):** `alembic init alembic` (Se for a primeira vez).
+3. **Banco de Dados (Alembic):**
+   * Inicializar (apenas na primeira vez): `uv run alembic init alembic`.
+   * Gerar nova migração: `uv run alembic revision --autogenerate -m "Initial migration"`.
+   * Aplicar migração no banco: `uv run alembic upgrade head`.
 
-   * Gerar nova migração: `alembic revision --autogenerate -m "Initial migration"`.
-   * Aplicar migração no banco: `alembic upgrade head`.
-
-4. **Rodar o Servidor:** `uvicorn app.main:app --reload`.
-5. **Rodar testes Backend:** `python -m pytest`
-6. **Rodar testes Backend Coverage:** `python -m pytest --cov=app`
-7. **Salvar logs de teste em texto** `pytest > txt/log_pytest.txt 2>&1`
-8. **Construir o Backend:** `python setup.py sdist`
+4. **Rodar o Servidor:** `uv run uvicorn app.main:app --reload` *(ou `uv run fastapi dev`)*.
+5. **Rodar testes Backend:** `uv run pytest`
+6. **Rodar testes Backend Coverage:** `uv run pytest --cov=app`
+7. **Salvar logs de teste em texto:** `uv run pytest > txt/log_pytest.txt 2>&1`
+8. **Construir o Backend (Build de pacote):** `uv build`
 9. **Acessar o Backend:** `http://localhost:8000`
-10. **Exportar bibliotecas Python atuais:** `pip freeze > requirements.txt`
-11. **A "Pegadinha" do Interpretador no VS Code:** Se a IDE apresentar erros em pacotes Python nativos, aperte Ctrl+Shift+P, procure por "Python: Select Interpreter" e selecione o caminho da sua .venv.
+10. **Exportar `requirements.txt` (apenas se algum serviço externo de deploy exigir):** `uv export --format requirements-txt > requirements.txt`
+11. **A "Pegadinha" do Interpretador na IDE:** Se a IDE apresentar erros de importação em pacotes Python, aperte `Ctrl+Shift+P`, procure por `"Python: Select Interpreter"` e selecione o caminho `.venv\Scripts\python.exe`.
 
 ### Configuração do Frontend (React + TS + Vite)
 
