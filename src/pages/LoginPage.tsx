@@ -4,12 +4,27 @@
  * feedback de loading e preenchimento rápido de perfis para teste operacional.
  */
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { AlertTriangle, KeyRound, Lock, Mail, Shield } from "lucide-react";
+import {
+  AlertTriangle,
+  Clock,
+  Database,
+  KeyRound,
+  Loader2,
+  Lock,
+  Mail,
+  RefreshCw,
+  Shield,
+} from "lucide-react";
 import { APP_CONFIG } from "../config/app.config";
 import { useAuth } from "../contexts/AuthContext";
 import authService from "../services/authService";
+import systemService from "../services/systemService";
+
+type DbConnectionState = "checking" | "waking" | "online";
+
+const POLL_INTERVAL_SECONDS = 60;
 
 export const LoginPage: React.FC = () => {
   const { login } = useAuth();
@@ -20,6 +35,104 @@ export const LoginPage: React.FC = () => {
   const [senha, setSenha] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Estado de verificação e wake-up do banco de dados (Supabase)
+  const [dbState, setDbState] = useState<DbConnectionState>("checking");
+  const [dbStatusMessage, setDbStatusMessage] = useState(
+    "Verificando conexão com o servidor de banco de dados..."
+  );
+  const [isManualChecking, setIsManualChecking] = useState(false);
+  const [secondsUntilNextCheck, setSecondsUntilNextCheck] = useState(
+    POLL_INTERVAL_SECONDS
+  );
+  const [attemptCount, setAttemptCount] = useState(0);
+  const [lastCheckedAt, setLastCheckedAt] = useState<string | null>(null);
+  const isCheckingRef = useRef(false);
+
+  const checkDatabaseAndWake = useCallback(async (triggerWakeOnFail = true) => {
+    if (isCheckingRef.current) return;
+    isCheckingRef.current = true;
+    setIsManualChecking(true);
+
+    try {
+      const status = await systemService.checkDatabaseStatus();
+      setLastCheckedAt(new Date().toLocaleTimeString("pt-BR"));
+
+      if (status.database_connected) {
+        setDbState("online");
+        setDbStatusMessage("Banco de dados conectado.");
+        return;
+      }
+
+      // Banco offline: dispara chamada para acordar o Supabase
+      setDbState("waking");
+      setAttemptCount((prev) => prev + 1);
+      setSecondsUntilNextCheck(POLL_INTERVAL_SECONDS);
+
+      if (triggerWakeOnFail) {
+        setDbStatusMessage(
+          "Banco de dados hibernando. Enviando sinal para acordar o Supabase..."
+        );
+        try {
+          const wakeResult = await systemService.wakeDatabase();
+          setLastCheckedAt(new Date().toLocaleTimeString("pt-BR"));
+          if (wakeResult.database_connected) {
+            setDbState("online");
+            setDbStatusMessage("Banco de dados conectado.");
+            return;
+          }
+          setDbStatusMessage(
+            wakeResult.message ||
+              "Aguardando o banco de dados acordar. Nova verificação automática em 1 minuto."
+          );
+        } catch {
+          setDbStatusMessage(
+            "Aguardando o banco de dados acordar. Nova verificação automática em 1 minuto."
+          );
+        }
+      } else {
+        setDbStatusMessage(
+          status.message ||
+            "Aguardando o banco de dados acordar. Nova verificação automática em 1 minuto."
+        );
+      }
+    } catch {
+      setLastCheckedAt(new Date().toLocaleTimeString("pt-BR"));
+      setDbState("waking");
+      setAttemptCount((prev) => prev + 1);
+      setSecondsUntilNextCheck(POLL_INTERVAL_SECONDS);
+      setDbStatusMessage(
+        "Não foi possível conectar ao servidor. Aguardando o banco de dados acordar..."
+      );
+    } finally {
+      isCheckingRef.current = false;
+      setIsManualChecking(false);
+    }
+  }, []);
+
+  // Checagem inicial antes de liberar a tela de login
+  useEffect(() => {
+    void checkDatabaseAndWake(true);
+  }, [checkDatabaseAndWake]);
+
+  // Rotina de checagem de minuto em minuto enquanto o banco estiver desligado
+  useEffect(() => {
+    if (dbState !== "waking") return;
+
+    const countdownId = window.setInterval(() => {
+      setSecondsUntilNextCheck((prev) => {
+        if (prev <= 1) {
+          void checkDatabaseAndWake(true);
+          return POLL_INTERVAL_SECONDS;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => {
+      window.clearInterval(countdownId);
+    };
+  }, [dbState, checkDatabaseAndWake]);
 
   // Destino pós-login (respeitando redirecionamento de ProtectedRoute)
   const from =
@@ -71,16 +184,89 @@ export const LoginPage: React.FC = () => {
         </p>
       </div>
 
-      {/* Cartão de Login */}
+      {/* Cartão de Login / Status do Banco */}
       <div className="w-full max-w-md mx-auto my-8 bg-slate-800/80 backdrop-blur-md border border-slate-700/60 rounded-2xl p-6 sm:p-8 shadow-2xl">
-        <div className="mb-6">
-          <h2 className="text-lg font-semibold text-white">
-            Acesso do Servidor
-          </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Entre com suas credenciais funcionais para acessar os serviços de fiscalização.
-          </p>
-        </div>
+        {dbState !== "online" ? (
+          <div className="py-4 text-center space-y-5">
+            <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400">
+              {dbState === "checking" || isManualChecking ? (
+                <Loader2 className="w-7 h-7 animate-spin" />
+              ) : (
+                <Database className="w-7 h-7 animate-pulse" />
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <h2 className="text-lg font-semibold text-white">
+                {dbState === "checking"
+                  ? "Verificando servidor..."
+                  : "Aguardando o banco de dados acordar"}
+              </h2>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                {dbStatusMessage}
+              </p>
+            </div>
+
+            {dbState === "waking" && (
+              <div className="bg-slate-900/70 border border-slate-700/60 rounded-xl p-4 space-y-2.5 text-xs text-slate-400">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 text-slate-300">
+                    <Clock className="w-3.5 h-3.5 text-teal-400" />
+                    Próxima verificação automática
+                  </span>
+                  <span className="font-mono font-semibold text-teal-300">
+                    {secondsUntilNextCheck}s
+                  </span>
+                </div>
+
+                {attemptCount > 0 && (
+                  <div className="flex items-center justify-between text-[11px] text-slate-400">
+                    <span>Tentativas realizadas</span>
+                    <span className="font-mono text-slate-300">
+                      {attemptCount}
+                    </span>
+                  </div>
+                )}
+
+                {lastCheckedAt && (
+                  <div className="flex items-center justify-between text-[11px] text-slate-400">
+                    <span>Última verificação</span>
+                    <span className="font-mono text-slate-300">
+                      {lastCheckedAt}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {dbState === "waking" && (
+              <button
+                type="button"
+                onClick={() => void checkDatabaseAndWake(true)}
+                disabled={isManualChecking}
+                className="w-full py-2.5 px-4 bg-teal-600 hover:bg-teal-500 text-white text-sm font-semibold rounded-lg shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-teal-400 focus:ring-offset-2 focus:ring-offset-slate-800 disabled:opacity-60 flex items-center justify-center gap-2"
+              >
+                <RefreshCw
+                  className={`w-4 h-4 ${isManualChecking ? "animate-spin" : ""}`}
+                />
+                <span>
+                  {isManualChecking
+                    ? "Verificando conexão..."
+                    : "Verificar agora"}
+                </span>
+              </button>
+            )}
+          </div>
+        ) : (
+          <>
+            <div className="mb-6">
+              <h2 className="text-lg font-semibold text-white">
+                Acesso do Servidor
+              </h2>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Entre com suas credenciais funcionais para acessar os serviços de fiscalização.
+              </p>
+            </div>
 
         {errorMessage && (
           <div className="mb-5 p-3 rounded-lg bg-rose-950/60 border border-rose-800/60 text-rose-200 text-xs flex items-start gap-2.5">
@@ -221,6 +407,8 @@ export const LoginPage: React.FC = () => {
             </button>
           </div>
         </div>
+          </>
+        )}
       </div>
 
       {/* Rodapé Oficial da Tela de Login */}

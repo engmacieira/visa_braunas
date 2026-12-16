@@ -36,6 +36,12 @@ class Settings(BaseSettings):
     # Cache e Mensageria (Opcional - InMemoryBackend por padrão caso ausente)
     REDIS_URL: Union[str, None] = None
 
+    # Integração Supabase (Opcional - usado para ping/wake-up do banco)
+    SUPABASE_URL: Union[str, None] = None
+    SUPABASE_KEY: Union[str, None] = None
+    SUPABASE_ACCESS_TOKEN: Union[str, None] = None
+    SUPABASE_PROJECT_REF: Union[str, None] = None
+
     # Segurança e Criptografia
     SECRET_KEY: str = "sua_chave_secreta_super_segura_deve_ser_alterada_em_producao"
     ALGORITHM: str = "HS256"
