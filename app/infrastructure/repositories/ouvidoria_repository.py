@@ -4,7 +4,7 @@ Repositório Concreto SQLAlchemy 2.0: Ouvidoria e Denúncias Sanitárias
 from typing import Any, Dict, List, Optional, Tuple
 import uuid
 
-from sqlalchemy import case, func, select, text
+from sqlalchemy import Date, case, cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.ouvidoria.entities import (
@@ -220,7 +220,7 @@ class DenunciaRepository(IDenunciaRepository):
                 DenunciaModel.bairro,
                 EstabelecimentoModel.razao_social.label("estabelecimento_cadastrado"),
                 UsuarioModel.nome_completo.label("fiscal_designado"),
-                (func.current_date() - func.cast(DenunciaModel.data_recebimento, text("date"))).label("dias_em_aberto"),
+                (func.current_date() - cast(DenunciaModel.data_recebimento, Date)).label("dias_em_aberto"),
             )
             .outerjoin(EstabelecimentoModel, (DenunciaModel.estabelecimento_id == EstabelecimentoModel.id) & (EstabelecimentoModel.is_deleted.is_(False)))
             .outerjoin(UsuarioModel, (DenunciaModel.fiscal_designado_id == UsuarioModel.id) & (UsuarioModel.is_deleted.is_(False)))

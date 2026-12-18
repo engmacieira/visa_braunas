@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, generateIsolatedClientIp } from "./fixtures";
 
 test.describe("Fluxo E2E 04 - Licenciamento, Emissão de Alvará e Validação Pública via QR Code", () => {
   test("Emissão de Alvará pela Coordenação e Consulta Pública em Contexto Anônimo", async ({
@@ -59,7 +59,9 @@ test.describe("Fluxo E2E 04 - Licenciamento, Emissão de Alvará e Validação P
     const codigoSeeded = "BRN2026A-2026";
 
     // 5. Contexto Anônimo / Limpo (sem tokens ou headers de autenticação)
-    const incognitoContext = await browser.newContext();
+    const incognitoContext = await browser.newContext({
+      extraHTTPHeaders: { "X-Forwarded-For": generateIsolatedClientIp() },
+    });
     const publicPage = await incognitoContext.newPage();
 
     // Acessa a rota pública de validação com o código gerado

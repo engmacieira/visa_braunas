@@ -1,36 +1,49 @@
+# ==============================================================================
+# Dependências e Build (Node.js)
+# ==============================================================================
 node_modules/
 build/
 dist/
-coverage/
-.DS_Store
-*.log
+
+# ==============================================================================
+# Variáveis de Ambiente
+# ==============================================================================
 .env*
 !.env.example
 !.env.test
+
+# ==============================================================================
+# Python e Ambientes Virtuais
+# ==============================================================================
 .venv
-# Byte-compiled / cache files
 __pycache__/
 *.py[cod]
 *$py.class
-minhapasta/
-backup-firestore-local/
-etl/
-backup-firestore-local.zip
-backup_supabase.bat
-backup_supabase.ps1
 
+# ==============================================================================
+# Testes, Cobertura e E2E (Playwright)
+# ==============================================================================
+coverage/
 .coverage
-backups/
-*.dump
-
-# Relatórios e artefatos de testes E2E (Playwright)
 playwright-report/
 test-results/
 blob-report/
 playwright/.cache/
 
-# Temporários e builds locais
-dist/
-coverage/
+# ==============================================================================
+# Logs e Sistema Operacional
+# ==============================================================================
 *.log
+.DS_Store
 
+# ==============================================================================
+# Backups, Dados Locais e Scripts
+# ==============================================================================
+backups/
+backup-firestore-local/
+backup-firestore-local.zip
+backup_supabase.bat
+backup_supabase.ps1
+*.dump
+etl/
+minhapasta/

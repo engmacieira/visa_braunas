@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 
 test.describe("Fluxo E2E 02 - Gestão de Estabelecimentos Regulados e CNAEs", () => {
   test.beforeEach(async ({ page }) => {
@@ -22,7 +22,7 @@ test.describe("Fluxo E2E 02 - Gestão de Estabelecimentos Regulados e CNAEs", ()
     await page.waitForLoadState("networkidle");
 
     // 1. Testar busca com debounce por razão social
-    const buscaInput = page.getByPlaceholder("Buscar por CNPJ/CPF, Razão Social ou Nome Fantasia...");
+    const buscaInput = page.getByPlaceholder("Buscar por CNPJ/CPF, Inscrição Municipal, Razão Social ou Nome Fantasia...");
     await expect(buscaInput).toBeVisible();
 
     const searchResponsePromise = page.waitForResponse(
@@ -140,7 +140,7 @@ test.describe("Fluxo E2E 02 - Gestão de Estabelecimentos Regulados e CNAEs", ()
 
     // Retorna para a listagem e valida reflexo na consulta
     await page.goto("/estabelecimentos");
-    const buscaListagem = page.getByPlaceholder("Buscar por CNPJ/CPF, Razão Social ou Nome Fantasia...");
+    const buscaListagem = page.getByPlaceholder("Buscar por CNPJ/CPF, Inscrição Municipal, Razão Social ou Nome Fantasia...");
     const refetchSearchPromise = page.waitForResponse(
       (resp) => resp.url().includes("/estabelecimentos") && resp.url().includes(`busca=Lab+Bra%C3%BAnas+E2E+${ts}`) && resp.status() === 200
     );

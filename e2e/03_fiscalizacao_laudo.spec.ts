@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 
 test.describe("Fluxo E2E 03 - Fiscalização Sanitária, VAPT (Indicador 11) e Emissão de Laudo", () => {
   test.beforeEach(async ({ page }) => {

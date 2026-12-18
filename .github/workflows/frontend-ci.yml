@@ -1,0 +1,70 @@
+name: Frontend CI
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "index.html"
+      - "package*.json"
+      - "tsconfig.json"
+      - "vite.config.ts"
+      - "vitest.config.ts"
+      - ".github/workflows/frontend-ci.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "index.html"
+      - "package*.json"
+      - "tsconfig.json"
+      - "vite.config.ts"
+      - "vitest.config.ts"
+      - ".github/workflows/frontend-ci.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Typecheck, Unit Tests & Production Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: TypeScript Type Check
+        run: npx tsc --noEmit
+
+      - name: Run Unit Tests
+        run: npx vitest run
+
+      - name: Build Production Bundle
+        run: npm run build
+
+      - name: Validate Build Hygiene (no .sql or .py in dist/)
+        run: |
+          UNWANTED_FILES=$(find dist -type f \( -name "*.sql" -o -name "*.py" \))
+          if [ -n "$UNWANTED_FILES" ]; then
+            echo "Erro: arquivos proibidos (.sql ou .py) encontrados em dist/:"
+            echo "$UNWANTED_FILES"
+            exit 1
+          fi
+          echo "Higiene do build validada: nenhum arquivo .sql ou .py em dist/."

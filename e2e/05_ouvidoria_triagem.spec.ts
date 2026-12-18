@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, generateIsolatedClientIp } from "./fixtures";
 
 test.describe("Fluxo E2E 05 - Ouvidoria Cidadã e Triagem Operacional", () => {
   test("Jornada Cidadã Anônima e Despacho pelo Coordenador na Triagem", async ({
@@ -6,7 +6,9 @@ test.describe("Fluxo E2E 05 - Ouvidoria Cidadã e Triagem Operacional", () => {
     browser,
   }) => {
     // 1. Registro Cidadão em Contexto Anônimo / Deslogado
-    const incognitoContext = await browser.newContext();
+    const incognitoContext = await browser.newContext({
+      extraHTTPHeaders: { "X-Forwarded-For": generateIsolatedClientIp() },
+    });
     const publicPage = await incognitoContext.newPage();
 
     await publicPage.goto("/denuncia-cidada");

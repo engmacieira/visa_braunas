@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 
 test.describe("Fluxo E2E 01 - Autenticação, Persistência de Sessão e RBAC", () => {
   test.beforeEach(async ({ page }) => {
