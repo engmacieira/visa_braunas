@@ -8,7 +8,37 @@ export default defineConfig(() => {
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(import.meta.dirname, '.'),
+      },
+    },
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: 'react-vendor',
+                test: /node_modules[\\/](react|react-dom|react-router-dom|react-router)[\\/]/,
+              },
+              {
+                name: 'query-http',
+                test: /node_modules[\\/](@tanstack[\\/]react-query|@tanstack[\\/]query-core|axios)[\\/]/,
+              },
+              {
+                name: 'forms-zod',
+                test: /node_modules[\\/](react-hook-form|@hookform[\\/]resolvers|zod)[\\/]/,
+              },
+              {
+                name: 'charts',
+                test: /node_modules[\\/](recharts|redux|es-toolkit|d3-.*|victory-vendor|react-is)[\\/]/,
+              },
+              {
+                name: 'icons',
+                test: /node_modules[\\/]lucide-react[\\/]/,
+              },
+            ],
+          },
+        },
       },
     },
     server: {

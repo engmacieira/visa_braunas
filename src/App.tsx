@@ -6,34 +6,119 @@
  * 3. Roteamento Declarativo Seguro (BrowserRouter, Routes, ProtectedRoute, AppLayout)
  */
 
-import React from "react";
+import React, { Suspense, lazy } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Loader2 } from "lucide-react";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { ErrorBoundary, GlobalLoadingIndicator } from "./components/common";
 import { APP_CONFIG } from "./config/app.config";
 import { ROUTES } from "./config/routes.config";
 import { AuthProvider } from "./contexts/AuthContext";
 import { AppLayout } from "./layouts/AppLayout";
-import { DashboardPage } from "./pages/DashboardPage";
-import { EstabelecimentosListPage } from "./pages/estabelecimentos/EstabelecimentosListPage";
-import { EstabelecimentoDetailPage } from "./pages/estabelecimentos/EstabelecimentoDetailPage";
-import { EstabelecimentoFormPage } from "./pages/estabelecimentos/EstabelecimentoFormPage";
-import { InspecoesListPage } from "./pages/fiscalizacao/InspecoesListPage";
-import { LaudoInspecaoFormPage } from "./pages/fiscalizacao/LaudoInspecaoFormPage";
-import { PainelPrazosPage } from "./pages/fiscalizacao/PainelPrazosPage";
-import { DashboardIndicadoresPage } from "./pages/indicadores/DashboardIndicadoresPage";
-import { RelatorioSusPage } from "./pages/indicadores/RelatorioSusPage";
-import { LicenciamentoPage } from "./pages/LicenciamentoPage";
-import { RequerimentoDetailPage } from "./pages/licenciamento/RequerimentoDetailPage";
-import { AlvaraViewPage } from "./pages/licenciamento/AlvaraViewPage";
-import { ValidarAlvaraPublicPage } from "./pages/public/ValidarAlvaraPublicPage";
-import { DenunciaPublicaPage } from "./pages/public/DenunciaPublicaPage";
-import { LoginPage } from "./pages/LoginPage";
-import { DenunciasListPage } from "./pages/ouvidoria/DenunciasListPage";
-import { DenunciaDetailPage } from "./pages/ouvidoria/DenunciaDetailPage";
-import { RegistrarDenunciaInternaPage } from "./pages/ouvidoria/RegistrarDenunciaInternaPage";
-import { UsuariosPage } from "./pages/UsuariosPage";
+
+const DashboardPage = lazy(() =>
+  import("./pages/DashboardPage").then((m) => ({ default: m.DashboardPage }))
+);
+const EstabelecimentosListPage = lazy(() =>
+  import("./pages/estabelecimentos/EstabelecimentosListPage").then((m) => ({
+    default: m.EstabelecimentosListPage,
+  }))
+);
+const EstabelecimentoDetailPage = lazy(() =>
+  import("./pages/estabelecimentos/EstabelecimentoDetailPage").then((m) => ({
+    default: m.EstabelecimentoDetailPage,
+  }))
+);
+const EstabelecimentoFormPage = lazy(() =>
+  import("./pages/estabelecimentos/EstabelecimentoFormPage").then((m) => ({
+    default: m.EstabelecimentoFormPage,
+  }))
+);
+const InspecoesListPage = lazy(() =>
+  import("./pages/fiscalizacao/InspecoesListPage").then((m) => ({
+    default: m.InspecoesListPage,
+  }))
+);
+const LaudoInspecaoFormPage = lazy(() =>
+  import("./pages/fiscalizacao/LaudoInspecaoFormPage").then((m) => ({
+    default: m.LaudoInspecaoFormPage,
+  }))
+);
+const PainelPrazosPage = lazy(() =>
+  import("./pages/fiscalizacao/PainelPrazosPage").then((m) => ({
+    default: m.PainelPrazosPage,
+  }))
+);
+const DashboardIndicadoresPage = lazy(() =>
+  import("./pages/indicadores/DashboardIndicadoresPage").then((m) => ({
+    default: m.DashboardIndicadoresPage,
+  }))
+);
+const RelatorioSusPage = lazy(() =>
+  import("./pages/indicadores/RelatorioSusPage").then((m) => ({
+    default: m.RelatorioSusPage,
+  }))
+);
+const LicenciamentoPage = lazy(() =>
+  import("./pages/LicenciamentoPage").then((m) => ({
+    default: m.LicenciamentoPage,
+  }))
+);
+const RequerimentoDetailPage = lazy(() =>
+  import("./pages/licenciamento/RequerimentoDetailPage").then((m) => ({
+    default: m.RequerimentoDetailPage,
+  }))
+);
+const AlvaraViewPage = lazy(() =>
+  import("./pages/licenciamento/AlvaraViewPage").then((m) => ({
+    default: m.AlvaraViewPage,
+  }))
+);
+const ValidarAlvaraPublicPage = lazy(() =>
+  import("./pages/public/ValidarAlvaraPublicPage").then((m) => ({
+    default: m.ValidarAlvaraPublicPage,
+  }))
+);
+const DenunciaPublicaPage = lazy(() =>
+  import("./pages/public/DenunciaPublicaPage").then((m) => ({
+    default: m.DenunciaPublicaPage,
+  }))
+);
+const LoginPage = lazy(() =>
+  import("./pages/LoginPage").then((m) => ({ default: m.LoginPage }))
+);
+const DenunciasListPage = lazy(() =>
+  import("./pages/ouvidoria/DenunciasListPage").then((m) => ({
+    default: m.DenunciasListPage,
+  }))
+);
+const DenunciaDetailPage = lazy(() =>
+  import("./pages/ouvidoria/DenunciaDetailPage").then((m) => ({
+    default: m.DenunciaDetailPage,
+  }))
+);
+const RegistrarDenunciaInternaPage = lazy(() =>
+  import("./pages/ouvidoria/RegistrarDenunciaInternaPage").then((m) => ({
+    default: m.RegistrarDenunciaInternaPage,
+  }))
+);
+const UsuariosPage = lazy(() =>
+  import("./pages/UsuariosPage").then((m) => ({ default: m.UsuariosPage }))
+);
+
+function RouteLoadingFallback() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex min-h-[40vh] items-center justify-center gap-2 text-sm text-slate-500"
+    >
+      <Loader2 className="h-5 w-5 animate-spin text-emerald-600" />
+      <span>Carregando página...</span>
+    </div>
+  );
+}
 
 // Instância do QueryClient com configurações sensatas da Single Source of Truth
 const queryClient = new QueryClient({
@@ -56,7 +141,8 @@ export default function App() {
             {/* Indicador Global de Carregamento HTTP (Axios / TanStack Query) */}
             <GlobalLoadingIndicator />
 
-            <Routes>
+            <Suspense fallback={<RouteLoadingFallback />}>
+              <Routes>
               {/* Rota Pública de Autenticação */}
               <Route path={ROUTES.AUTH.LOGIN} element={<LoginPage />} />
 
@@ -209,7 +295,8 @@ export default function App() {
 
               {/* Rota de Fallback para redirecionar caminhos não reconhecidos */}
               <Route path="*" element={<Navigate to={ROUTES.DASHBOARD} replace />} />
-            </Routes>
+              </Routes>
+            </Suspense>
           </BrowserRouter>
         </AuthProvider>
       </QueryClientProvider>

@@ -23,3 +23,14 @@ backup_supabase.ps1
 backups/
 *.dump
 
+# Relatórios e artefatos de testes E2E (Playwright)
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+
+# Temporários e builds locais
+dist/
+coverage/
+*.log
+
