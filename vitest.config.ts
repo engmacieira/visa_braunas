@@ -18,7 +18,6 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./tests/setup.ts'],
     include: [
-      'frontend/src/**/*.{test,spec}.{ts,tsx}',
       'src/**/*.{test,spec}.{ts,tsx}',
       'tests/unit/**/*.{test,spec}.{ts,tsx}',
     ],
@@ -26,9 +25,8 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
       include: [
-        'frontend/src/services/**',
-        'frontend/src/types/**',
         'src/services/**',
+        'src/types/**',
       ],
     },
   },

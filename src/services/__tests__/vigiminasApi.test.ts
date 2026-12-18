@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+﻿import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AgendarInspecaoInputDTO,
   AlvaraSanitarioOutputDTO,
@@ -67,7 +67,7 @@ describe("vigiminasApi (Módulos de Domínio Sanitário)", () => {
         },
       };
 
-      const postSpy = vi.spyOn(apiClient, "post").mockResolvedValue(mockResponse);
+      const postSpy = vi.spyOn(apiClient, "post").mockResolvedValue({ data: mockResponse } as any);
       const setTokenSpy = vi.spyOn(apiClient, "setToken");
 
       const resultado = await vigiminasApi.login(mockCredenciais);
@@ -86,7 +86,7 @@ describe("vigiminasApi (Módulos de Domínio Sanitário)", () => {
         usuario: {} as any,
       };
 
-      vi.spyOn(apiClient, "post").mockResolvedValueOnce(mockSemToken);
+      vi.spyOn(apiClient, "post").mockResolvedValueOnce({ data: mockSemToken } as any);
       const setTokenSpy = vi.spyOn(apiClient, "setToken");
 
       const resultado = await vigiminasApi.login({
@@ -130,7 +130,7 @@ describe("vigiminasApi (Módulos de Domínio Sanitário)", () => {
         criado_em: "2026-01-01T00:00:00Z",
       };
 
-      vi.spyOn(apiClient, "get").mockResolvedValueOnce(mockUsuario);
+      vi.spyOn(apiClient, "get").mockResolvedValueOnce({ data: mockUsuario } as any);
 
       const perfil = await vigiminasApi.obterPerfilAtual();
       expect(perfil.perfil).toBe("coordenador");
@@ -181,7 +181,7 @@ describe("vigiminasApi (Módulos de Domínio Sanitário)", () => {
         ],
       };
 
-      const getSpy = vi.spyOn(apiClient, "get").mockResolvedValue(mockResult);
+      const getSpy = vi.spyOn(apiClient, "get").mockResolvedValue({ data: mockResult } as any);
 
       // Consulta formatada
       const resFormatada = await vigiminasApi.listarEstabelecimentos({
@@ -189,15 +189,19 @@ describe("vigiminasApi (Módulos de Domínio Sanitário)", () => {
         nivel_risco: "Risco III",
       });
       expect(getSpy).toHaveBeenLastCalledWith("/estabelecimentos", {
-        termo: "12.345.678/0001-90",
-        nivel_risco: "Risco III",
+        params: {
+          termo: "12.345.678/0001-90",
+          nivel_risco: "Risco III",
+        },
       });
       expect(resFormatada.items[0].cnpj_cpf).toBe("12.345.678/0001-90");
 
       // Consulta não formatada
       await vigiminasApi.listarEstabelecimentos({ termo: "12345678000190" });
       expect(getSpy).toHaveBeenLastCalledWith("/estabelecimentos", {
-        termo: "12345678000190",
+        params: {
+          termo: "12345678000190",
+        },
       });
     });
 
@@ -217,7 +221,7 @@ describe("vigiminasApi (Módulos de Domínio Sanitário)", () => {
         criado_em: "2026-03-01T00:00:00Z",
       };
 
-      vi.spyOn(apiClient, "get").mockResolvedValueOnce(mockEst);
+      vi.spyOn(apiClient, "get").mockResolvedValueOnce({ data: mockEst } as any);
       const est = await vigiminasApi.obterEstabelecimento("est-123");
       expect(est.id).toBe("est-123");
 
@@ -265,7 +269,7 @@ describe("vigiminasApi (Módulos de Domínio Sanitário)", () => {
         criado_em: "2026-04-01T00:00:00Z",
       };
 
-      const postSpy = vi.spyOn(apiClient, "post").mockResolvedValueOnce(mockCriado);
+      const postSpy = vi.spyOn(apiClient, "post").mockResolvedValueOnce({ data: mockCriado } as any);
       const resultado = await vigiminasApi.cadastrarEstabelecimento(payload);
 
       expect(postSpy).toHaveBeenCalledWith("/estabelecimentos", payload);
@@ -300,7 +304,7 @@ describe("vigiminasApi (Módulos de Domínio Sanitário)", () => {
         ],
       };
 
-      vi.spyOn(apiClient, "get").mockResolvedValueOnce(mockCnaes);
+      vi.spyOn(apiClient, "get").mockResolvedValueOnce({ data: mockCnaes } as any);
       const res = await vigiminasApi.listarCnaes({ grau_risco: "Risco III" });
       expect(res.items[0].grau_risco_padrao).toBe("Risco III");
 
@@ -338,7 +342,7 @@ describe("vigiminasApi (Módulos de Domínio Sanitário)", () => {
         ],
       };
 
-      vi.spyOn(apiClient, "get").mockResolvedValueOnce(mockResult);
+      vi.spyOn(apiClient, "get").mockResolvedValueOnce({ data: mockResult } as any);
 
       const res = await vigiminasApi.listarInspecoes({
         motivo: "vapt_trabalhador",
@@ -364,7 +368,7 @@ describe("vigiminasApi (Módulos de Domínio Sanitário)", () => {
         criado_em: "2026-05-01T08:00:00Z",
       };
 
-      vi.spyOn(apiClient, "get").mockResolvedValueOnce(mockInspecao);
+      vi.spyOn(apiClient, "get").mockResolvedValueOnce({ data: mockInspecao } as any);
       const res = await vigiminasApi.obterInspecao("insp-01");
       expect(res.resultado).toBe("aprovado");
 
@@ -398,7 +402,7 @@ describe("vigiminasApi (Módulos de Domínio Sanitário)", () => {
         criado_em: "2026-05-20T08:00:00Z",
       };
 
-      const postSpy = vi.spyOn(apiClient, "post").mockResolvedValueOnce(mockCriada);
+      const postSpy = vi.spyOn(apiClient, "post").mockResolvedValueOnce({ data: mockCriada } as any);
       const res = await vigiminasApi.agendarInspecao(input);
 
       expect(postSpy).toHaveBeenCalledWith("/inspecoes", input);
@@ -439,7 +443,7 @@ describe("vigiminasApi (Módulos de Domínio Sanitário)", () => {
         criado_em: "2026-05-01T08:00:00Z",
       };
 
-      const patchSpy = vi.spyOn(apiClient, "patch").mockResolvedValueOnce(mockConcluida);
+      const patchSpy = vi.spyOn(apiClient, "patch").mockResolvedValueOnce({ data: mockConcluida } as any);
       const res = await vigiminasApi.concluirInspecao("insp-01", input);
 
       expect(patchSpy).toHaveBeenCalledWith("/inspecoes/insp-01/concluir", input);
@@ -482,7 +486,7 @@ describe("vigiminasApi (Módulos de Domínio Sanitário)", () => {
         criado_em: "2026-05-01T10:00:00Z",
       };
 
-      const postSpy = vi.spyOn(apiClient, "post").mockResolvedValueOnce(mockReq);
+      const postSpy = vi.spyOn(apiClient, "post").mockResolvedValueOnce({ data: mockReq } as any);
       const res = await vigiminasApi.submeterRequerimento(input);
 
       expect(postSpy).toHaveBeenCalledWith("/requerimentos", input);
@@ -517,11 +521,11 @@ describe("vigiminasApi (Módulos de Domínio Sanitário)", () => {
         ],
       };
 
-      vi.spyOn(apiClient, "get").mockResolvedValueOnce(mockList);
+      vi.spyOn(apiClient, "get").mockResolvedValueOnce({ data: mockList } as any);
       const listRes = await vigiminasApi.listarRequerimentos({ status: "em_analise" });
       expect(listRes.items).toHaveLength(1);
 
-      vi.spyOn(apiClient, "get").mockResolvedValueOnce(mockList.items[0]);
+      vi.spyOn(apiClient, "get").mockResolvedValueOnce({ data: mockList.items[0] } as any);
       const itemRes = await vigiminasApi.obterRequerimento("req-01");
       expect(itemRes.id).toBe("req-01");
     });
@@ -539,7 +543,7 @@ describe("vigiminasApi (Módulos de Domínio Sanitário)", () => {
         criado_em: "2026-05-01T10:00:00Z",
       };
 
-      const patchSpy = vi.spyOn(apiClient, "patch").mockResolvedValueOnce(mockAnalise);
+      const patchSpy = vi.spyOn(apiClient, "patch").mockResolvedValueOnce({ data: mockAnalise } as any);
       const res = await vigiminasApi.analisarRequerimento("req-01", {
         acao: "deferir",
         parecer_ou_motivo: "Documentação aprovada.",
@@ -576,7 +580,7 @@ describe("vigiminasApi (Módulos de Domínio Sanitário)", () => {
         criado_em: "2026-05-15T10:00:00Z",
       };
 
-      const postSpy = vi.spyOn(apiClient, "post").mockResolvedValueOnce(mockAlvara);
+      const postSpy = vi.spyOn(apiClient, "post").mockResolvedValueOnce({ data: mockAlvara } as any);
       const res = await vigiminasApi.emitirAlvara(input);
 
       expect(postSpy).toHaveBeenCalledWith("/alvaras/emitir", input);
@@ -590,12 +594,12 @@ describe("vigiminasApi (Módulos de Domínio Sanitário)", () => {
         limit: 10,
         items: [mockAlvara],
       };
-      vi.spyOn(apiClient, "get").mockResolvedValueOnce(mockPaginated);
+      vi.spyOn(apiClient, "get").mockResolvedValueOnce({ data: mockPaginated } as any);
       const listaAlv = await vigiminasApi.listarAlvaras({ exercicio: 2026 });
       expect(listaAlv.items[0].exercicio).toBe(2026);
 
       // Obter alvará por ID
-      vi.spyOn(apiClient, "get").mockResolvedValueOnce(mockAlvara);
+      vi.spyOn(apiClient, "get").mockResolvedValueOnce({ data: mockAlvara } as any);
       const alvId = await vigiminasApi.obterAlvara("alv-01");
       expect(alvId.id).toBe("alv-01");
     });
@@ -615,7 +619,7 @@ describe("vigiminasApi (Módulos de Domínio Sanitário)", () => {
         criado_em: "2026-05-15T10:00:00Z",
       };
 
-      const getSpy = vi.spyOn(apiClient, "get").mockResolvedValueOnce(mockAlvara);
+      const getSpy = vi.spyOn(apiClient, "get").mockResolvedValueOnce({ data: mockAlvara } as any);
       const valid = await vigiminasApi.validarAlvaraPublico("VALIDO-123");
 
       expect(getSpy).toHaveBeenCalledWith("/alvaras/validar/VALIDO-123");
@@ -657,7 +661,7 @@ describe("vigiminasApi (Módulos de Domínio Sanitário)", () => {
         denunciante_anonimo: true,
       };
 
-      const postSpy = vi.spyOn(apiClient, "post").mockResolvedValueOnce(mockDenuncia);
+      const postSpy = vi.spyOn(apiClient, "post").mockResolvedValueOnce({ data: mockDenuncia } as any);
       const res = await vigiminasApi.registrarDenuncia(payloadAnonimo);
 
       expect(postSpy).toHaveBeenCalledWith("/denuncias", payloadAnonimo);
@@ -689,7 +693,7 @@ describe("vigiminasApi (Módulos de Domínio Sanitário)", () => {
         denunciante_anonimo: false,
       };
 
-      vi.spyOn(apiClient, "post").mockResolvedValueOnce(mockDenuncia);
+      vi.spyOn(apiClient, "post").mockResolvedValueOnce({ data: mockDenuncia } as any);
       const res = await vigiminasApi.registrarDenuncia(payloadIdentificado);
 
       expect(res.denunciante_anonimo).toBe(false);
@@ -720,7 +724,7 @@ describe("vigiminasApi (Módulos de Domínio Sanitário)", () => {
         local_denunciado_identificacao: "Restaurante da Esquina",
       };
 
-      vi.spyOn(apiClient, "get").mockResolvedValueOnce(mockPub);
+      vi.spyOn(apiClient, "get").mockResolvedValueOnce({ data: mockPub } as any);
       const res = await vigiminasApi.consultarDenunciaPublica("DEN-2026-0001");
       expect(res.numero_protocolo).toBe("DEN-2026-0001");
 
@@ -746,7 +750,7 @@ describe("vigiminasApi (Módulos de Domínio Sanitário)", () => {
           dias_em_aberto: 2,
         },
       ];
-      vi.spyOn(apiClient, "get").mockResolvedValueOnce(mockFila);
+      vi.spyOn(apiClient, "get").mockResolvedValueOnce({ data: mockFila } as any);
       const fila = await vigiminasApi.listarFilaTrabalhoDenuncias();
       expect(fila).toHaveLength(1);
 
@@ -770,7 +774,7 @@ describe("vigiminasApi (Módulos de Domínio Sanitário)", () => {
         fiscal_designado_id: "usr-01",
         despacho_coordenacao: despInput.despacho_coordenacao,
       };
-      const patchSpy = vi.spyOn(apiClient, "patch").mockResolvedValueOnce(mockDespachada);
+      const patchSpy = vi.spyOn(apiClient, "patch").mockResolvedValueOnce({ data: mockDespachada } as any);
       const despRes = await vigiminasApi.despacharDenuncia("den-01", despInput);
       expect(patchSpy).toHaveBeenCalledWith("/denuncias/den-01/despacho", despInput);
       expect(despRes.status).toBe("em_apuracao_fiscal");
@@ -787,7 +791,7 @@ describe("vigiminasApi (Módulos de Domínio Sanitário)", () => {
         conclusao_apuracao: conclInput.conclusao_apuracao,
         resposta_ao_denunciante: conclInput.resposta_ao_denunciante,
       };
-      vi.spyOn(apiClient, "patch").mockResolvedValueOnce(mockConcluida);
+      vi.spyOn(apiClient, "patch").mockResolvedValueOnce({ data: mockConcluida } as any);
       const conclRes = await vigiminasApi.concluirDenuncia("den-01", conclInput);
       expect(conclRes.status).toBe("procedente");
       expect(conclRes.conclusao_apuracao).toContain("Auto de infração");
@@ -799,11 +803,11 @@ describe("vigiminasApi (Módulos de Domínio Sanitário)", () => {
         limit: 10,
         items: [mockConcluida],
       };
-      vi.spyOn(apiClient, "get").mockResolvedValueOnce(mockPaginatedDen);
+      vi.spyOn(apiClient, "get").mockResolvedValueOnce({ data: mockPaginatedDen } as any);
       const listDen = await vigiminasApi.listarDenuncias({ status: "procedente" });
       expect(listDen.items).toHaveLength(1);
 
-      vi.spyOn(apiClient, "get").mockResolvedValueOnce(mockConcluida);
+      vi.spyOn(apiClient, "get").mockResolvedValueOnce({ data: mockConcluida } as any);
       const singleDen = await vigiminasApi.obterDenuncia("den-01");
       expect(singleDen.id).toBe("den-01");
     });
@@ -863,10 +867,10 @@ describe("vigiminasApi (Módulos de Domínio Sanitário)", () => {
         atualizado_em: "2026-06-30T23:59:59Z",
       };
 
-      const getSpy = vi.spyOn(apiClient, "get").mockResolvedValueOnce(mockDashboard);
+      const getSpy = vi.spyOn(apiClient, "get").mockResolvedValueOnce({ data: mockDashboard } as any);
       const res = await vigiminasApi.obterDashboardIndicadores(2026);
 
-      expect(getSpy).toHaveBeenCalledWith("/indicadores/dashboard", { ano: 2026 });
+      expect(getSpy).toHaveBeenCalledWith("/indicadores/dashboard", { params: { ano: 2026 } });
       expect(res.indicador_11_vapt.progresso.percentual_atingido).toBe(80);
       expect(res.total_inspecoes_exercicio).toBe(84);
 
@@ -892,10 +896,10 @@ describe("vigiminasApi (Módulos de Domínio Sanitário)", () => {
         historico_exercicios: [],
       };
 
-      const getSpy = vi.spyOn(apiClient, "get").mockResolvedValueOnce(mockInd11);
+      const getSpy = vi.spyOn(apiClient, "get").mockResolvedValueOnce({ data: mockInd11 } as any);
       const res = await vigiminasApi.obterRelatorioIndicador11(2026);
 
-      expect(getSpy).toHaveBeenCalledWith("/indicadores/vapt-11", { ano: 2026 });
+      expect(getSpy).toHaveBeenCalledWith("/indicadores/vapt-11", { params: { ano: 2026 } });
       expect(res.estabelecimentos_distintos_atendidos).toBe(7);
     });
 
@@ -920,12 +924,14 @@ describe("vigiminasApi (Módulos de Domínio Sanitário)", () => {
         ],
       };
 
-      const getSpy = vi.spyOn(apiClient, "get").mockResolvedValueOnce(mockRisco);
+      const getSpy = vi.spyOn(apiClient, "get").mockResolvedValueOnce({ data: mockRisco } as any);
       const res = await vigiminasApi.obterCoberturaPorRisco("Risco III", { ano: 2026, apenas_pendentes: false });
 
       expect(getSpy).toHaveBeenCalledWith("/indicadores/cobertura-risco/Risco III", {
-        ano: 2026,
-        apenas_pendentes: false,
+        params: {
+          ano: 2026,
+          apenas_pendentes: false,
+        },
       });
       expect(res.total_estabelecimentos_fiscalizados).toBe(22);
     });
@@ -951,10 +957,10 @@ describe("vigiminasApi (Módulos de Domínio Sanitário)", () => {
         documentos: [],
       };
 
-      const getSpy = vi.spyOn(apiClient, "get").mockResolvedValueOnce(mockAlertas);
+      const getSpy = vi.spyOn(apiClient, "get").mockResolvedValueOnce({ data: mockAlertas } as any);
       const res = await vigiminasApi.obterPainelAlertas(15);
 
-      expect(getSpy).toHaveBeenCalledWith("/indicadores/alertas", { limite_dias: 15 });
+      expect(getSpy).toHaveBeenCalledWith("/indicadores/alertas", { params: { limite_dias: 15 } });
       expect(res.total_notificacoes_criticas).toBe(2);
     });
 
@@ -975,10 +981,10 @@ describe("vigiminasApi (Módulos de Domínio Sanitário)", () => {
         },
       };
 
-      const getSpy = vi.spyOn(apiClient, "get").mockResolvedValueOnce(mockRelatorio);
+      const getSpy = vi.spyOn(apiClient, "get").mockResolvedValueOnce({ data: mockRelatorio } as any);
       const res = await vigiminasApi.gerarRelatorioOficial(2026);
 
-      expect(getSpy).toHaveBeenCalledWith("/indicadores/relatorio-oficial", { ano: 2026 });
+      expect(getSpy).toHaveBeenCalledWith("/indicadores/relatorio-oficial", { params: { ano: 2026 } });
       expect(res.municipio).toBe("Braúnas");
       expect(res.resumo_geral.total_inspecoes).toBe(120);
     });

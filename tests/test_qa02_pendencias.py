@@ -253,7 +253,7 @@ def test_indicadores_views_usage_and_frontend_decoupling():
 
     # Checar frontends
     root_dir = Path(__file__).resolve().parent.parent
-    frontend_api = root_dir / "frontend" / "src" / "services" / "vigiminasApi.ts"
+    frontend_api = root_dir / "src" / "services" / "vigiminasApi.ts"
     if frontend_api.exists():
         content = frontend_api.read_text(encoding="utf-8")
         assert "firebase/firestore" not in content
