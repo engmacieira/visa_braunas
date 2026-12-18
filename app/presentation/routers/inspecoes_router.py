@@ -21,6 +21,7 @@ from app.application.fiscalizacao.use_cases.concluir_inspecao import (
     ConcluirInspecaoUseCase,
     InspecaoNaoEncontradaException,
 )
+from app.core.cache import CACHE_PREFIX_INDICADORES, cache_service
 from app.domain.auth.entities import PerfilUsuario, Usuario
 from app.domain.auth.repositories import IAuditoriaRepository, IUsuarioRepository
 from app.domain.estabelecimentos.repositories import IEstabelecimentoRepository
@@ -84,13 +85,15 @@ async def create_inspecao(
     user_agent = get_client_user_agent(request)
 
     try:
-        return await use_case.execute(
+        result = await use_case.execute(
             dto,
             autor_id=current_user.id,
             autor_nome=current_user.nome_completo,
             ip_origem=ip,
             user_agent=user_agent,
         )
+        await cache_service.invalidate_prefix(CACHE_PREFIX_INDICADORES)
+        return result
     except InvalidNumeroTermoException as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
     except InspecaoJaExisteException as exc:
@@ -206,7 +209,7 @@ async def concluir_inspecao(
     user_agent = get_client_user_agent(request)
 
     try:
-        return await use_case.execute(
+        result = await use_case.execute(
             inspecao_id=inspecao_id,
             dto=dto,
             usuario_id=current_user.id,
@@ -214,6 +217,8 @@ async def concluir_inspecao(
             ip_origem=ip,
             user_agent=user_agent,
         )
+        await cache_service.invalidate_prefix(CACHE_PREFIX_INDICADORES)
+        return result
     except InspecaoNaoEncontradaException as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
     except InvarianteInspecaoException as exc:

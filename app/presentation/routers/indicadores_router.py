@@ -1,10 +1,10 @@
 """
 Router FastAPI: Indicadores Regulatórios, Metas Anuais e Relatórios Oficiais (CQRS Read Projections)
 """
+from datetime import datetime
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
-from fastapi_cache.decorator import cache
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.indicadores.dtos import (
@@ -20,6 +20,11 @@ from app.application.indicadores.queries.gerar_relatorio_oficial import (
 )
 from app.application.indicadores.queries.obter_dashboard_indicadores import (
     ObterDashboardIndicadoresQuery,
+)
+from app.core.cache import (
+    CACHE_PREFIX_INDICADORES,
+    CACHE_TTL_INDICADORES_SECONDS,
+    cache_service,
 )
 from app.core.constants import (
     PRAZO_PADRAO_NOTIFICACAO_DIAS,
@@ -44,14 +49,32 @@ def get_indicadores_read_repo(session: AsyncSession = Depends(get_db_session)) -
     response_model=DashboardMetasConsolidadoDTO,
     summary="Dashboard Consolidado de Metas e Indicadores Regulatórios (11 a 15)",
 )
-@cache(expire=300)
 async def obter_dashboard_indicadores(
+    response: Response,
     ano: Optional[int] = Query(None, description="Ano civil de exercício (padrão: ano corrente)"),
     repo: IndicadoresReadRepository = Depends(get_indicadores_read_repo),
     _: Usuario = Depends(get_current_active_user),
 ):
+    ano_chave = ano if ano is not None else datetime.now().year
+    cache_key = f"{CACHE_PREFIX_INDICADORES}dashboard:{ano_chave}"
+
+    cached_data, cache_status = await cache_service.get_with_status(cache_key)
+    if cache_status == "HIT" and isinstance(cached_data, dict):
+        response.headers["X-Cache"] = "HIT"
+        return DashboardMetasConsolidadoDTO.model_validate(cached_data)
+
     query = ObterDashboardIndicadoresQuery(repo)
-    return await query.execute(ano_exercicio=ano)
+    result = await query.execute(ano_exercicio=ano)
+
+    if cache_status == "MISS":
+        await cache_service.set(
+            cache_key,
+            result.model_dump(mode="json"),
+            ttl_seconds=CACHE_TTL_INDICADORES_SECONDS,
+        )
+
+    response.headers["X-Cache"] = cache_status
+    return result
 
 
 @router.get(

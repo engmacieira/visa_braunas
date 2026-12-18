@@ -1,10 +1,16 @@
 import uuid
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from fastapi_cache.decorator import cache
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.cache import (
+    CACHE_PREFIX_CONFIGURACAO,
+    CACHE_PREFIX_INDICADORES,
+    CACHE_TTL_CONFIGURACAO_SECONDS,
+    cache_service,
+)
 
 from app.application.estabelecimentos.dtos import (
     EstabelecimentoCreateDTO,
@@ -75,11 +81,17 @@ require_gestor = require_roles([PerfilUsuario.ADMIN_MASTER, PerfilUsuario.COORDE
     summary="Obter Configuração Institucional Municipal",
     description="Retorna os parâmetros institucionais oficiais (município, secretaria, órgão de vigilância sanitária).",
 )
-@cache(expire=43200)
 async def get_configuracao_institucional(
+    response: Response,
     session: AsyncSession = Depends(get_db_session),
     _: Usuario = Depends(get_current_active_user),
 ) -> Dict[str, Any]:
+    cache_key = f"{CACHE_PREFIX_CONFIGURACAO}institucional"
+    cached_data, cache_status = await cache_service.get_with_status(cache_key)
+    if cache_status == "HIT" and isinstance(cached_data, dict):
+        response.headers["X-Cache"] = "HIT"
+        return cached_data
+
     stmt = select(ConfiguracaoInstitucionalModel).where(
         ConfiguracaoInstitucionalModel.singleton_key == 1,
         ConfiguracaoInstitucionalModel.is_deleted.is_(False),
@@ -87,7 +99,7 @@ async def get_configuracao_institucional(
     res = await session.execute(stmt)
     cfg = res.scalars().first()
     if not cfg:
-        return {
+        payload: Dict[str, Any] = {
             "municipio": "Braúnas",
             "uf": "MG",
             "nome_prefeitura": "Prefeitura Municipal de Braúnas",
@@ -101,23 +113,30 @@ async def get_configuracao_institucional(
             "telefone_oficial": "(33) 3294-1100",
             "email_oficial": "visa@braunas.mg.gov.br",
         }
-    return {
-        "municipio": cfg.municipio,
-        "uf": cfg.uf,
-        "nome_prefeitura": cfg.nome_prefeitura,
-        "nome_secretaria": cfg.nome_secretaria,
-        "orgao_vigilancia": cfg.orgao_vigilancia,
-        "cnpj_institucional": cfg.cnpj_institucional,
-        "logradouro": cfg.logradouro,
-        "numero": cfg.numero,
-        "bairro": cfg.bairro,
-        "cep": cfg.cep,
-        "telefone_oficial": cfg.telefone_oficial,
-        "email_oficial": cfg.email_oficial,
-        "url_brasao_prefeitura": cfg.url_brasao_prefeitura,
-        "url_logo_vigilancia": cfg.url_logo_vigilancia,
-        "texto_padrao_rodape_alvara": cfg.texto_padrao_rodape_alvara,
-    }
+    else:
+        payload = {
+            "municipio": cfg.municipio,
+            "uf": cfg.uf,
+            "nome_prefeitura": cfg.nome_prefeitura,
+            "nome_secretaria": cfg.nome_secretaria,
+            "orgao_vigilancia": cfg.orgao_vigilancia,
+            "cnpj_institucional": cfg.cnpj_institucional,
+            "logradouro": cfg.logradouro,
+            "numero": cfg.numero,
+            "bairro": cfg.bairro,
+            "cep": cfg.cep,
+            "telefone_oficial": cfg.telefone_oficial,
+            "email_oficial": cfg.email_oficial,
+            "url_brasao_prefeitura": cfg.url_brasao_prefeitura,
+            "url_logo_vigilancia": cfg.url_logo_vigilancia,
+            "texto_padrao_rodape_alvara": cfg.texto_padrao_rodape_alvara,
+        }
+
+    if cache_status == "MISS":
+        await cache_service.set(cache_key, payload, ttl_seconds=CACHE_TTL_CONFIGURACAO_SECONDS)
+
+    response.headers["X-Cache"] = cache_status
+    return payload
 
 
 @router.get(
@@ -190,13 +209,15 @@ async def create_estabelecimento(
     user_agent = get_client_user_agent(request)
 
     try:
-        return await use_case.execute(
+        result = await use_case.execute(
             dto,
             cadastrado_por=current_user.id,
             usuario_nome=current_user.nome_completo,
             ip_origem=ip,
             user_agent=user_agent,
         )
+        await cache_service.invalidate_prefix(CACHE_PREFIX_INDICADORES)
+        return result
     except (InvalidCNPJException, InvalidCPFException, InvalidCEPException) as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -324,6 +345,7 @@ async def update_estabelecimento(
         user_agent=get_client_user_agent(request),
     )
     await auditoria_repo.registrar(log_up)
+    await cache_service.invalidate_prefix(CACHE_PREFIX_INDICADORES)
 
     return EstabelecimentoResponseDTO.model_validate(atualizado)
 
@@ -349,7 +371,7 @@ async def update_estabelecimento_cnaes(
     user_agent = get_client_user_agent(request)
 
     try:
-        return await use_case.execute(
+        result = await use_case.execute(
             estabelecimento_id=estabelecimento_id,
             cnaes_input=cnaes_input,
             usuario_id=current_user.id,
@@ -357,6 +379,8 @@ async def update_estabelecimento_cnaes(
             ip_origem=ip,
             user_agent=user_agent,
         )
+        await cache_service.invalidate_prefix(CACHE_PREFIX_INDICADORES)
+        return result
     except (CNAEInvalidoException, ValueError) as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -404,3 +428,4 @@ async def delete_estabelecimento(
         user_agent=get_client_user_agent(request),
     )
     await auditoria_repo.registrar(log_del)
+    await cache_service.invalidate_prefix(CACHE_PREFIX_INDICADORES)

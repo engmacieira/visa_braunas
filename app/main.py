@@ -9,7 +9,7 @@ from sqlalchemy import text
 
 from slowapi.errors import RateLimitExceeded
 
-from app.core.cache import init_cache
+from app.core.cache import close_cache, init_cache
 from app.core.config import settings
 from app.core.constants import (
     STATUS_DEGRADED,
@@ -45,6 +45,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await init_cache()
     yield
     # Shutdown: Descarte e fechamento limpo das conexões ativas
+    await close_cache()
     await async_engine.dispose()
 
 

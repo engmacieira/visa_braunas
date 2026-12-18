@@ -21,6 +21,7 @@ from app.application.ouvidoria.use_cases.gerenciar_denuncia import (
     DespacharDenunciaUseCase,
     RegistrarDenunciaUseCase,
 )
+from app.core.cache import CACHE_PREFIX_INDICADORES, cache_service
 from app.domain.auth.entities import PerfilUsuario, Usuario
 from app.domain.ouvidoria.enums import GravidadeDenuncia, StatusDenuncia
 from app.infrastructure.database import get_db_session
@@ -60,7 +61,9 @@ async def registrar_denuncia(
     use_case: RegistrarDenunciaUseCase = Depends(get_registrar_denuncia_use_case),
 ):
     try:
-        return await use_case.execute(input_dto)
+        result = await use_case.execute(input_dto)
+        await cache_service.invalidate_prefix(CACHE_PREFIX_INDICADORES)
+        return result
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     except Exception as e:
@@ -230,7 +233,9 @@ async def despachar_denuncia(
     use_case: DespacharDenunciaUseCase = Depends(get_despachar_denuncia_use_case),
 ):
     try:
-        return await use_case.execute(denuncia_id=id, input_dto=input_dto)
+        result = await use_case.execute(denuncia_id=id, input_dto=input_dto)
+        await cache_service.invalidate_prefix(CACHE_PREFIX_INDICADORES)
+        return result
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     except Exception as e:
@@ -252,11 +257,13 @@ async def concluir_denuncia(
     use_case: ConcluirDenunciaUseCase = Depends(get_concluir_denuncia_use_case),
 ):
     try:
-        return await use_case.execute(
+        result = await use_case.execute(
             denuncia_id=id,
             finalizado_por_id=current_user.id,
             input_dto=input_dto,
         )
+        await cache_service.invalidate_prefix(CACHE_PREFIX_INDICADORES)
+        return result
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     except Exception as e:

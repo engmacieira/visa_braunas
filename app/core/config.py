@@ -33,8 +33,9 @@ class Settings(BaseSettings):
     DB_MAX_OVERFLOW: int = 30
     DB_POOL_TIMEOUT: int = 30
 
-    # Cache e Mensageria (Opcional - InMemoryBackend por padrão caso ausente)
-    REDIS_URL: Union[str, None] = None
+    # Cache Redis (Upstash via TLS rediss://) - Desabilitado por padrão em testes/CI
+    CACHE_ENABLED: bool = False
+    REDIS_URL: str | None = None
 
     # Integração Supabase (Opcional - usado para ping/wake-up do banco)
     SUPABASE_URL: Union[str, None] = None

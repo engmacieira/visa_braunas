@@ -54,6 +54,8 @@ from app.core.config import settings
 settings.DATABASE_URL = os.environ["DATABASE_URL"]
 settings.DATABASE_URL_SYNC = os.environ["DATABASE_URL_SYNC"]
 settings.ENVIRONMENT = os.environ.get("ENVIRONMENT", "test")
+settings.CACHE_ENABLED = os.environ.get("CACHE_ENABLED", "false").strip().lower() in ("1", "true", "yes", "on")
+settings.REDIS_URL = os.environ.get("REDIS_URL") or None
 
 from app.core.security import create_access_token
 from app.infrastructure.database import get_db_session

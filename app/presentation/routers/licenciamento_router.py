@@ -26,6 +26,7 @@ from app.application.licenciamento.use_cases.submeter_requerimento import (
     AnalisarRequerimentoUseCase,
     SubmeterRequerimentoUseCase,
 )
+from app.core.cache import CACHE_PREFIX_INDICADORES, cache_service
 from app.core.constants import RATE_LIMIT_PUBLIC
 from app.domain.auth.entities import PerfilUsuario, Usuario
 from app.domain.licenciamento.enums import StatusAlvara, StatusRequerimento
@@ -74,7 +75,9 @@ async def submeter_requerimento(
     use_case: SubmeterRequerimentoUseCase = Depends(get_submeter_requerimento_use_case),
 ):
     try:
-        return await use_case.execute(input_dto)
+        result = await use_case.execute(input_dto)
+        await cache_service.invalidate_prefix(CACHE_PREFIX_INDICADORES)
+        return result
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     except Exception as e:
@@ -190,11 +193,13 @@ async def analisar_requerimento(
     use_case: AnalisarRequerimentoUseCase = Depends(get_analisar_requerimento_use_case),
 ):
     try:
-        return await use_case.execute(
+        result = await use_case.execute(
             requerimento_id=id,
             fiscal_id=current_user.id,
             input_dto=input_dto,
         )
+        await cache_service.invalidate_prefix(CACHE_PREFIX_INDICADORES)
+        return result
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     except Exception as e:
@@ -219,10 +224,12 @@ async def emitir_alvara(
     use_case: EmitirAlvaraSanitarioUseCase = Depends(get_emitir_alvara_use_case),
 ):
     try:
-        return await use_case.execute(
+        result = await use_case.execute(
             fiscal_emissor_id=current_user.id,
             input_dto=input_dto,
         )
+        await cache_service.invalidate_prefix(CACHE_PREFIX_INDICADORES)
+        return result
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     except Exception as e:
